@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Download, Loader2, Share2 } from "lucide-react";
+import { Download, Loader2, Share2 } from "lucide-react";
 
 const POSTER_URL = "/clima/cartel";
 
-type State = "loading" | "share" | "copy" | "copied" | "download" | "error";
+type State = "loading" | "share" | "link" | "error";
 
 async function fetchPoster(): Promise<File> {
   const res = await fetch(POSTER_URL);
@@ -18,10 +18,15 @@ function isIOS(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
 }
 
+function isAndroid(): boolean {
+  return /Android/.test(navigator.userAgent);
+}
+
 export function SharePoster({ text }: { text: string }) {
   // Loaded ahead of time: browsers only allow sharing right after the tap
   const [poster, setPoster] = useState<File | null>(null);
   const [state, setState] = useState<State>("loading");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,8 +34,8 @@ export function SharePoster({ text }: { text: string }) {
       .then((file) => {
         if (cancelled) return;
         setPoster(file);
-        if (navigator.canShare?.({ files: [file] })) setState("share");
-        else setState(navigator.clipboard && "ClipboardItem" in window ? "copy" : "download");
+        // On iOS, WhatsApp drops either the image or the text, and the text has the link to the site
+        setState(navigator.canShare?.({ files: [file] }) && isAndroid() ? "share" : "link");
       })
       .catch(() => { if (!cancelled) setState("error"); });
     return () => { cancelled = true; };
@@ -39,70 +44,55 @@ export function SharePoster({ text }: { text: string }) {
   async function share() {
     if (!poster) return;
     try {
-      // On iOS, WhatsApp drops the image when it comes with text
-      await navigator.share(isIOS() ? { files: [poster] } : { files: [poster], text });
+      await navigator.share({ files: [poster], text });
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setState("download");
+      if ((e as Error).name !== "AbortError") setState("link");
     }
   }
 
-  async function copy() {
-    if (!poster) return;
+  /** WhatsApp links only carry text, so the image travels in the clipboard and in the link preview. */
+  async function openWhatsApp() {
+    const isMobile = isIOS() || isAndroid();
+    const whatsappUrl = `https://${isMobile ? "wa.me/" : "web.whatsapp.com/send"}?text=${encodeURIComponent(text)}`;
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": poster })]);
-      setState("copied");
+      if (poster && !isMobile) {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": poster })]);
+        setCopied(true);
+      }
     } catch {
-      setState("download");
+      // Without clipboard access the link preview still shows the poster
     }
+    // A blocked pop-up falls back to this same tab
+    if (!window.open(whatsappUrl, "_blank")) window.location.href = whatsappUrl;
   }
 
   const button = "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-3 text-sm font-semibold transition-colors";
   const primary = `${button} bg-green-700 text-white hover:bg-green-800 disabled:opacity-60`;
   const secondary = `${button} border border-gray-300 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800`;
 
-  if (state === "error") {
-    return (
-      <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className={primary}>
-        <Share2 className="h-4 w-4" />
-        Enviar por WhatsApp
-      </a>
-    );
-  }
-
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {state === "loading" && (
+        {state === "loading" ? (
           <button disabled className={primary}>
             <Loader2 className="h-4 w-4 animate-spin" />
             Preparando cartel
           </button>
-        )}
-        {state === "share" && (
-          <button onClick={share} className={primary}>
+        ) : (
+          <button onClick={state === "share" ? share : openWhatsApp} className={primary}>
             <Share2 className="h-4 w-4" />
-            Enviar cartel por WhatsApp
+            Enviar por WhatsApp
           </button>
         )}
-        {(state === "copy" || state === "copied") && (
-          <button onClick={copy} className={primary}>
-            {state === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {state === "copied" ? "Cartel copiado" : "Copiar cartel para WhatsApp"}
-          </button>
+        {state !== "error" && (
+          <a href={POSTER_URL} download="clima-reconquista.png" className={secondary}>
+            <Download className="h-4 w-4" />
+            Descargar cartel
+          </a>
         )}
-        <a href={POSTER_URL} download="clima-reconquista.png" className={state === "download" ? primary : secondary}>
-          <Download className="h-4 w-4" />
-          Descargar cartel
-        </a>
       </div>
       <p role="status" className="mt-2 text-sm text-gray-600 empty:hidden dark:text-gray-400">
-        {state === "copied" && (
-          <>
-            Pegalo en el chat con Ctrl+V.{" "}
-            <a href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">Abrir WhatsApp Web</a>
-          </>
-        )}
-        {state === "download" && "Descargá el cartel y adjuntalo en el chat."}
+        {copied && "El cartel también quedó copiado: podés pegarlo en el chat para mandarlo en grande."}
       </p>
     </div>
   );

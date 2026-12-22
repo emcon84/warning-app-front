@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const pronostico = (await getWeather())?.pronostico;
   // The version makes chats fetch the current poster instead of an old preview
   const images = pronostico
-    ? [{ url: `${PAGE_URL}/cartel?v=${encodeURIComponent(pronostico.actual.hora)}`, width: 1080, height: 1350, type: "image/png", alt: TITLE }]
+    ? [{ url: `${PAGE_URL}/cartel?formato=link&v=${encodeURIComponent(pronostico.actual.hora)}`, width: 1200, height: 630, type: "image/png", alt: TITLE }]
     : undefined;
 
   return {
@@ -35,13 +35,13 @@ const MUTED = "text-gray-600 dark:text-gray-400";
 function shareText({ alertas, alertasVerificadas, pronostico }: Weather): string {
   const lines = ["*Clima en Reconquista*"];
   if (alertas.length > 0) lines.push("", ...alertas.map((a) => `*${alertTitle(a)}*\n${alertPeriod(a)}`));
-  if (!alertasVerificadas) lines.push("", "No pudimos consultar las alertas oficiales: smn.gob.ar/alertas");
+  if (!alertasVerificadas) lines.push("", "No pudimos consultar las alertas oficiales.");
   if (pronostico) {
     const [today] = pronostico.dias;
     lines.push("", `Ahora ${pronostico.actual.temperatura}°, ${describeSky(pronostico.actual.codigo, pronostico.actual.esDeDia).label.toLowerCase()}`);
     lines.push(`Hoy: mínima ${today.min}°, máxima ${today.max}°${today.lluvia === null ? "" : `, lluvia ${today.lluvia}%`}`);
   }
-  return [...lines, "", PAGE_URL].join("\n");
+  return [...lines, "", "Mirá el pronóstico hora por hora y los próximos 7 días:", PAGE_URL].join("\n");
 }
 
 function AlertCard({ alert }: { alert: WeatherAlert }) {
