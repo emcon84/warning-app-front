@@ -13,13 +13,21 @@ const DESCRIPTION = "Alertas meteorológicas vigentes y pronóstico para Reconqu
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: PAGE_URL },
-  openGraph: { type: "website", url: PAGE_URL, siteName: "Reportes Reconquista", title: TITLE, description: DESCRIPTION, locale: "es_AR" },
-  twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const pronostico = (await getWeather())?.pronostico;
+  // The version makes chats fetch the current poster instead of an old preview
+  const images = pronostico
+    ? [{ url: `${PAGE_URL}/cartel?v=${encodeURIComponent(pronostico.actual.hora)}`, width: 1080, height: 1350, type: "image/png", alt: TITLE }]
+    : undefined;
+
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: PAGE_URL },
+    openGraph: { type: "website", url: PAGE_URL, siteName: "Reportes Reconquista", title: TITLE, description: DESCRIPTION, locale: "es_AR", images },
+    twitter: { card: images ? "summary_large_image" : "summary", title: TITLE, description: DESCRIPTION, images },
+  };
+}
 
 const CARD = "rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900";
 const MUTED = "text-gray-600 dark:text-gray-400";
