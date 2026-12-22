@@ -2,7 +2,7 @@ import { MapPin, Pill, Stethoscope } from "lucide-react";
 
 export const NAV_ITEMS = [
   { label: "Reportes",  Icon: MapPin,      href: "/" },
-  { label: "Farmacias", Icon: Pill,        href: "/?view=farmacias" },
+  { label: "Farmacias", Icon: Pill,        href: "/farmacia-de-turno" },
   { label: "Médicos",   Icon: Stethoscope, href: "/medicos" },
 ] as const;
 
@@ -12,8 +12,8 @@ export function isNavItemActive(href: NavHref, pathname: string, view: string | 
   switch (href) {
     case "/":
       return pathname === "/" && view !== "farmacias" && view !== "doctors";
-    case "/?view=farmacias":
-      return pathname === "/" && view === "farmacias";
+    case "/farmacia-de-turno":
+      return pathname === href || (pathname === "/" && view === "farmacias");
     case "/medicos":
       return pathname.startsWith("/medico") || (pathname === "/" && view === "doctors");
   }

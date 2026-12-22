@@ -251,7 +251,8 @@ export default function ReportsTicker({
   return (
     <>
       {navStrip}
-      {floatingCard}
+      {/* Would cover the phone and directions buttons on mobile */}
+      {pathname !== "/farmacia-de-turno" && floatingCard}
     </>
   );
 }

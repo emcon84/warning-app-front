@@ -116,7 +116,7 @@ function MapContent() {
     try {
       const [todas, turnoData] = await Promise.all([getFarmacias(), getFarmaciasTurno()]);
       setTurno(turnoData);
-      const turnoIds = new Set(turnoData.farmacias.map((f: Farmacia) => f.id));
+      const turnoIds = new Set(turnoData.farmacias.map((f) => f.id));
       setFarmacias(todas.map((f: Farmacia) => ({ ...f, esDeturno: turnoIds.has(f.id) })));
     } catch (err) {
       console.error("Error loading farmacias:", err);

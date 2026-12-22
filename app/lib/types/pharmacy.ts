@@ -11,8 +11,17 @@ export interface Farmacia {
   esDeturno?: boolean;
 }
 
-export interface TurnoResponse {
+/** Pharmacies missing from our database have no coordinates. */
+export type DutyPharmacy = Omit<Farmacia, "lat" | "lng"> & { lat: number | null; lng: number | null };
+
+export interface DutyShift {
   fecha: string;
-  farmacias: Farmacia[];
+  desde?: string | null;
+  hasta?: string | null;
+  farmacias: DutyPharmacy[];
+}
+
+export interface TurnoResponse extends DutyShift {
   raw: string[];
+  proximos?: DutyShift[];
 }
