@@ -5,6 +5,7 @@ import { Moon, Settings, Sun } from "lucide-react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { UserButton, useUser } from "@clerk/nextjs";
 import { useTheme } from "../contexts/ThemeContext";
+import ReportsTicker from "./ReportsTicker";
 import { NAV_ITEMS, isNavItemActive } from "./navItems";
 
 function NavLinks() {
@@ -60,6 +61,8 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+
+      <ReportsTicker />
     </nav>
   );
 }

@@ -1,30 +1,29 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import ReportModal from "../components/ReportModal";
-import ReportDetailModal from "../components/ReportDetailModal";
-import ReportsTableModal from "../components/ReportsTableModal";
-import DoctorDetailModal from "../components/DoctorDetailModal";
-import AddDoctorModal from "../components/AddDoctorModal";
-import FarmaciaDetailModal from "../components/FarmaciaDetailModal";
-import { Report, ReportCategory, Doctor, Farmacia, TurnoResponse } from "../types";
-import Sidebar from "../components/Sidebar";
-import Navbar from "../components/Navbar";
-import FloatingBottomNav from "../components/FloatingBottomNav";
-import VoiceReportButton from "../components/VoiceReportButton";
-import ReportsTicker from "../components/ReportsTicker";
-import { getReports, createReport, deleteReport, getDoctors, updateDoctor, getFarmacias, getFarmaciasTurno } from "../utils/api";
+import ReportModal from "./components/ReportModal";
+import ReportDetailModal from "./components/ReportDetailModal";
+import ReportsTableModal from "./components/ReportsTableModal";
+import DoctorDetailModal from "./components/DoctorDetailModal";
+import AddDoctorModal from "./components/AddDoctorModal";
+import FarmaciaDetailModal from "./components/FarmaciaDetailModal";
+import { Report, ReportCategory, Doctor, Farmacia, TurnoResponse } from "./types";
+import Sidebar from "./components/Sidebar";
+import Navbar from "./components/Navbar";
+import FloatingBottomNav from "./components/FloatingBottomNav";
+import VoiceReportButton from "./components/VoiceReportButton";
+import { getReports, createReport, deleteReport, getDoctors, updateDoctor, getFarmacias, getFarmaciasTurno } from "./utils/api";
 import { MapPin, AlertTriangle, Stethoscope, Pill, Sun, Moon, WifiOff } from "lucide-react";
-import WelcomeTutorial from "../components/WelcomeTutorial";
-import { useNotifications } from "../hooks/useNotifications";
-import { getCategoryLabel } from "../utils/categoryHelpers";
-import { trackSection } from "../utils/tracking";
-import { useTheme } from "../contexts/ThemeContext";
+import WelcomeTutorial from "./components/WelcomeTutorial";
+import { useNotifications } from "./hooks/useNotifications";
+import { getCategoryLabel } from "./utils/categoryHelpers";
+import { trackSection } from "./utils/tracking";
+import { useTheme } from "./contexts/ThemeContext";
 
 // Cargar el mapa dinámicamente para evitar errores de SSR
-const MapComponent = dynamic(() => import("../components/Map"), {
+const MapComponent = dynamic(() => import("./components/Map"), {
   ssr: false,
   loading: () => (
     <div className="flex items-center justify-center h-full bg-gray-100">
@@ -36,7 +35,7 @@ const MapComponent = dynamic(() => import("../components/Map"), {
 type FilterPeriod = "today" | "week";
 type MapView = "doctors" | "reports" | "farmacias";
 
-function HomeContent() {
+function MapContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [reports, setReports] = useState<Report[]>([]);
@@ -61,9 +60,10 @@ function HomeContent() {
   const mapView = (["doctors", "reports", "farmacias"].includes(searchParams.get("view") ?? "")
     ? searchParams.get("view")
     : "reports") as MapView;
+  const reportIdFromQuery = searchParams.get("report");
 
   function setMapView(view: MapView) {
-    router.replace(`/app?view=${view}`, { scroll: false });
+    router.replace(`/?view=${view}`, { scroll: false });
   }
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [filterIapos, setFilterIapos] = useState(false);
@@ -89,6 +89,19 @@ function HomeContent() {
     loadDoctors();
     loadFarmacias();
   }, []);
+
+  // Abrir un reporte puntual desde el ticker global (?report=<id>)
+  const openedReportRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!reportIdFromQuery || reports.length === 0) return;
+    if (openedReportRef.current === reportIdFromQuery) return;
+    const r = reports.find((rep) => rep.id === reportIdFromQuery);
+    if (r) {
+      openedReportRef.current = reportIdFromQuery;
+      setSelectedReport(r);
+      setIsDetailModalOpen(true);
+    }
+  }, [reportIdFromQuery, reports]);
 
   const loadDoctors = async () => {
     try {
@@ -207,7 +220,7 @@ function HomeContent() {
 
   const handleFarmaciaRelocated = async (farmaciaId: string, lat: number, lng: number) => {
     try {
-      const { updateFarmacia } = await import("../utils/api");
+      const { updateFarmacia } = await import("./utils/api");
       const updated = await updateFarmacia(farmaciaId, { lat, lng });
       setFarmacias(prev => prev.map(f => f.id === farmaciaId ? { ...f, ...updated } : f));
       setRelocatingFarmaciaId(null);
@@ -248,6 +261,7 @@ function HomeContent() {
 
         // Actualizar la lista local
         setReports([...reports, newReport]);
+        window.dispatchEvent(new Event("reports:updated"));
         // Enviar notificación push
         if (permission === "granted") {
           const categoryLabel = getCategoryLabel(newReport.category);
@@ -378,7 +392,7 @@ function HomeContent() {
       </div>
 
       {/* Contenedor principal con navbar */}
-      <div className="flex flex-1 overflow-hidden mt-[52px] mb-[56px] md:mb-0">
+      <div className="flex flex-1 overflow-hidden mt-[52px] mb-[56px] md:mb-0 md:mt-[88px]">
         {/* Overlay para cerrar sidebar - solo mobile */}
         {isSidebarOpen && (
           <div
@@ -648,18 +662,14 @@ function HomeContent() {
         </div>
       )}
 
-      {/* Ticker de reportes recientes */}
-      {mapView === "reports" && (
-        <ReportsTicker
-          reports={reports}
-          onReportClick={(r) => setSelectedReport(r)}
-        />
-      )}
 
       {/* Botón crear reporte por voz — solo en vista reportes */}
       {mapView === "reports" && (
         <VoiceReportButton
-          onReportCreated={(report) => setReports((prev) => [...prev, report])}
+          onReportCreated={(report) => {
+            setReports((prev) => [...prev, report]);
+            window.dispatchEvent(new Event("reports:updated"));
+          }}
         />
       )}
 
@@ -671,10 +681,10 @@ function HomeContent() {
   );
 }
 
-export default function Home() {
+export default function MapClient() {
   return (
     <Suspense fallback={null}>
-      <HomeContent />
+      <MapContent />
     </Suspense>
   );
 }

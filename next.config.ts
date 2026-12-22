@@ -79,6 +79,7 @@ const nextConfig: NextConfig = {
     // Removed content sections answer 410 in proxy.ts instead.
     return [
       { source: "/home", destination: "/", permanent: true },
+      { source: "/app", destination: "/", permanent: true },
       { source: "/mas", destination: "/", permanent: true },
     ];
   },

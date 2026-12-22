@@ -143,7 +143,7 @@ export default function StatsPage() {
 
       {/* ── Navbar ── */}
       <div className={`sticky top-0 z-20 border-b px-4 py-3 flex items-center gap-3 ${isDark ? "bg-gray-950/90 border-gray-800 backdrop-blur-sm" : "bg-white/90 border-gray-200 backdrop-blur-sm"}`}>
-        <Link href="/app" className={`p-2 rounded-xl transition-colors ${isDark ? "hover:bg-gray-800 text-gray-400" : "hover:bg-gray-100 text-gray-500"}`}>
+        <Link href="/" className={`p-2 rounded-xl transition-colors ${isDark ? "hover:bg-gray-800 text-gray-400" : "hover:bg-gray-100 text-gray-500"}`}>
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div className="flex-1">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPin, Home, ArrowLeft } from "lucide-react";
+import { MapPin, Home } from "lucide-react";
 
 export default function NotFound() {
   return (
@@ -28,18 +28,11 @@ export default function NotFound() {
 
         <div className="flex flex-col sm:flex-row gap-3 w-full">
           <Link
-            href="/app"
+            href="/"
             className="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-5 rounded-xl transition-colors font-montserrat"
           >
             <Home className="w-4 h-4" />
             Ir al mapa
-          </Link>
-          <Link
-            href="/"
-            className="flex-1 flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold py-3 px-5 rounded-xl transition-colors font-montserrat"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Inicio
           </Link>
         </div>
       </div>

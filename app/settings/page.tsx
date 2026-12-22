@@ -99,7 +99,7 @@ export default function SettingsPage() {
     <div className={`min-h-screen ${bg} ${textPrimary}`}>
       <Navbar />
 
-      <div className="max-w-xl mx-auto px-4 pt-20 pb-40">
+      <div className="max-w-xl mx-auto px-4 pt-20 md:pt-28 pb-40">
 
         {/* Header */}
         <button

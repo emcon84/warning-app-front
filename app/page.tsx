@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import HomeClient from "./HomeClient";
-import { API_URL } from "./lib/api/client";
-import type { TurnoResponse } from "./types";
+import MapClient from "./MapClient";
 
 export const metadata: Metadata = {
   title: "App ciudadana para Reconquista, Santa Fe",
@@ -84,25 +82,14 @@ const jsonLd = {
   ],
 };
 
-async function getTurno(): Promise<TurnoResponse | null> {
-  try {
-    const res = await fetch(`${API_URL}/api/farmacias/turno`, { cache: "no-store" });
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
-  }
-}
-
-export default async function Home() {
-  const turno = await getTurno();
-
+export default function Home() {
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomeClient turno={turno} />
+      <MapClient />
     </>
   );
 }

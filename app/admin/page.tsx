@@ -67,7 +67,7 @@ export default function AdminPage() {
     <div className={`min-h-screen ${bgPage} ${textPrimary}`}>
       <Navbar />
 
-      <div className="max-w-3xl mx-auto px-4 pt-20 pb-40">
+      <div className="max-w-3xl mx-auto px-4 pt-20 md:pt-28 pb-40">
         <div className="mb-6">
           <h1 className={`text-xl font-bold ${textPrimary}`}>Panel de administración</h1>
           <p className={`text-sm ${textMuted} mt-0.5`}>Reportes ({reports.length})</p>

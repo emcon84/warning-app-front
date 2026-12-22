@@ -68,7 +68,7 @@ export default function NotificationPrompt() {
               Activá las alertas
             </p>
             <p className={`text-xs mb-3 leading-snug ${isDark ? "text-gray-400" : "text-gray-500"}`}>
-              Recibí notificaciones cuando haya reportes, nuevos contactos o mensajes.
+              Recibí notificaciones cuando haya reportes nuevos en la ciudad.
             </p>
             <div className="flex gap-2">
               <button
