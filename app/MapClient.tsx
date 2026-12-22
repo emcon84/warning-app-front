@@ -16,6 +16,7 @@ import FloatingBottomNav from "./components/FloatingBottomNav";
 import VoiceReportButton from "./components/VoiceReportButton";
 import { getReports, createReport, deleteReport, getDoctors, updateDoctor, getFarmacias, getFarmaciasTurno } from "./utils/api";
 import { MapPin, AlertTriangle, Stethoscope, Pill, Sun, Moon, WifiOff } from "lucide-react";
+import WeatherAlertBanner from "./components/WeatherAlertBanner";
 import WelcomeTutorial from "./components/WelcomeTutorial";
 import { useNotifications } from "./hooks/useNotifications";
 import { getCategoryLabel } from "./utils/categoryHelpers";
@@ -415,6 +416,7 @@ function MapContent() {
 
         {/* Mapa */}
         <div className="flex-1 relative w-full h-full" data-tour="map-container">
+          {!relocatingDoctorId && !relocatingFarmaciaId && <WeatherAlertBanner />}
           {/* Instrucción contextual — solo al relocalizar */}
           {relocatingDoctorId && (
             <div className="absolute top-24 left-1/2 transform -translate-x-1/2 z-[999] bg-amber-500 text-white px-3 py-1.5 rounded-full shadow-lg text-xs flex items-center gap-2 font-semibold">

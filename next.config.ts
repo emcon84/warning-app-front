@@ -6,8 +6,11 @@ const withPWA = withPWAInit({
   cacheOnFrontEndNav: false,
   aggressiveFrontEndNavCaching: false,
   reloadOnOnline: true,
+  extendDefaultRuntimeCaching: true,
   disable: process.env.NODE_ENV === "development",
   workboxOptions: {
+    // A cached alert could be over, or miss a new one: page, poster and API always hit the network
+    runtimeCaching: [{ urlPattern: /\/clima(\/cartel)?(\?.*)?$/, handler: "NetworkOnly" }],
     disableDevLogs: true,
     skipWaiting: true,
     clientsClaim: true,

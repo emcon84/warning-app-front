@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 const getTurno = cache(async (): Promise<TurnoResponse | null> => {
   try {
-    const res = await fetch(`${API_URL}/api/farmacias/turno`, { cache: "no-store", signal: AbortSignal.timeout(12_000) });
+    const res = await fetch(`${API_URL}/api/farmacias/turno`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(12_000) });
     if (!res.ok) return null;
     const turno: TurnoResponse = await res.json();
     return turno.farmacias.length > 0 ? turno : null;

@@ -20,6 +20,8 @@ const RECENT_DAYS = 7;
 const MAX_REPORTS = 20;
 const POLL_MS = 15_000;
 
+const PAGES_WITHOUT_CARD = new Set(["/farmacia-de-turno", "/clima"]);
+
 const PROMO = {
   label: "Reportes Reconquista",
   description:
@@ -251,8 +253,8 @@ export default function ReportsTicker({
   return (
     <>
       {navStrip}
-      {/* Would cover the phone and directions buttons on mobile */}
-      {pathname !== "/farmacia-de-turno" && floatingCard}
+      {/* Would cover their content on mobile */}
+      {!PAGES_WITHOUT_CARD.has(pathname) && floatingCard}
     </>
   );
 }
