@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useTheme } from "../contexts/ThemeContext";
-import { ArrowLeft, Sun, Moon, FileText, Users, MessageSquare, Star, TrendingUp, RefreshCw } from "lucide-react";
+import { ArrowLeft, Sun, Moon, FileText, TrendingUp, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -29,9 +29,6 @@ interface Analytics {
   dailyVisits: { date: string; visits: number }[];
   reportsByCategory: { category: string; count: number }[];
   topBarrios: { barrio: string; count: number }[];
-  professionals?: { total: number; active: number };
-  conversations?: { total: number; active: number };
-  reviews?: number;
   devices?: { mobile: number; desktop: number; totalViews: number };
   dailyReports?: { date: string; reports: number }[];
 }
@@ -184,11 +181,8 @@ export default function StatsPage() {
         {data && (
           <>
             {/* ── KPIs ── */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <KpiCard label="Reportes"       value={data.totalReports}              icon={FileText}      gradient="bg-gradient-to-br from-indigo-500 to-indigo-700" />
-              <KpiCard label="Profesionales"  value={data.professionals?.total ?? 0} icon={Users}         gradient="bg-gradient-to-br from-emerald-500 to-emerald-700" sub={`${data.professionals?.active ?? 0} activos`} />
-              <KpiCard label="Conversaciones" value={data.conversations?.total ?? 0} icon={MessageSquare} gradient="bg-gradient-to-br from-blue-500 to-blue-700" />
-              <KpiCard label="Reseñas"        value={data.reviews ?? 0}              icon={Star}          gradient="bg-gradient-to-br from-amber-500 to-amber-600" />
               {data.devices && (
                 <KpiCard label="Visitas home" value={data.devices.totalViews} icon={TrendingUp} gradient="bg-gradient-to-br from-pink-500 to-pink-700" sub={`📱 ${data.devices.mobile}% · 💻 ${data.devices.desktop}%`} />
               )}

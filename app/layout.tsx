@@ -5,15 +5,11 @@ import NotificationPrompt from "./components/NotificationPrompt";
 import ApiStatusBanner from "./components/ApiStatusBanner";
 import MobileBottomNav from "./components/MobileBottomNav";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
-import PWARedirect from "./components/PWARedirect";
 import PageViewTracker from "./components/PageViewTracker";
-import PostLoginWizard from "./components/PostLoginWizard";
 import SplashScreen from "./components/SplashScreen";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ViewTransitions } from "next-view-transitions";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { CartProvider } from "./contexts/CartContext";
-import CartDrawer from "./components/CartDrawer";
 import { dark } from "@clerk/themes";
 import { esES } from "@clerk/localizations";
 
@@ -39,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s | Reportes Reconquista",
   },
   description:
-    "La plataforma ciudadana de Reconquista, Santa Fe. Encontrá plomeros, electricistas y profesionales; médicos IAPOS y PAMI; farmacias de turno; ofertas de supermercados. Reportá baches e inundaciones.",
+    "Reportá problemas en la vía pública, encontrá médicos IAPOS/PAMI y consultá la farmacia de turno en Reconquista, Santa Fe.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -54,14 +50,14 @@ export const metadata: Metadata = {
     siteName: "Reportes Reconquista",
     title: "Reportes Reconquista | App ciudadana de Reconquista, Santa Fe",
     description:
-      "Plomeros, electricistas, médicos IAPOS/PAMI, farmacias de turno y ofertas de supermercados en Reconquista, Santa Fe.",
+      "Reportá problemas en la vía pública, encontrá médicos IAPOS/PAMI y consultá la farmacia de turno en Reconquista, Santa Fe.",
     locale: "es_AR",
   },
   twitter: {
     card: "summary_large_image",
     title: "Reportes Reconquista | App ciudadana de Reconquista, Santa Fe",
     description:
-      "Plomeros, electricistas, médicos IAPOS/PAMI, farmacias de turno y ofertas de supermercados en Reconquista, Santa Fe.",
+      "Reportá problemas en la vía pública, encontrá médicos IAPOS/PAMI y consultá la farmacia de turno en Reconquista, Santa Fe.",
   },
 };
 
@@ -118,18 +114,13 @@ export default function RootLayout({
         <body className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} font-sans antialiased`}>
           <ViewTransitions>
             <ApiStatusBanner />
-            <PWARedirect />
             <ThemeProvider>
-              <CartProvider>
-                <PageViewTracker />
-                <SplashScreen />
-                {children}
-                <CartDrawer />
-                <PostLoginWizard />
-                <MobileBottomNav />
-                <NotificationPrompt />
-                <PWAInstallPrompt />
-              </CartProvider>
+              <PageViewTracker />
+              <SplashScreen />
+              {children}
+              <MobileBottomNav />
+              <NotificationPrompt />
+              <PWAInstallPrompt />
             </ThemeProvider>
           </ViewTransitions>
         </body>

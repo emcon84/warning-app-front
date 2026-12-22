@@ -152,7 +152,7 @@ export default function MedicoClient({ doctor: initial }: Props) {
 
   return (
     <div className={`min-h-screen ${bg} ${textPrimary}`}>
-      <Navbar sidebarDisabled mapView="doctors" />
+      <Navbar />
 
       <div className="max-w-5xl mx-auto px-4 md:px-8 pt-20 pb-32">
 

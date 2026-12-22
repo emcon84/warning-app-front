@@ -9,7 +9,6 @@ import ReportsTableModal from "../components/ReportsTableModal";
 import DoctorDetailModal from "../components/DoctorDetailModal";
 import AddDoctorModal from "../components/AddDoctorModal";
 import FarmaciaDetailModal from "../components/FarmaciaDetailModal";
-import OfertasView from "../components/OfertasView";
 import { Report, ReportCategory, Doctor, Farmacia, TurnoResponse } from "../types";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
@@ -35,7 +34,7 @@ const MapComponent = dynamic(() => import("../components/Map"), {
 });
 
 type FilterPeriod = "today" | "week";
-type MapView = "doctors" | "reports" | "farmacias" | "ofertas";
+type MapView = "doctors" | "reports" | "farmacias";
 
 function HomeContent() {
   const router = useRouter();
@@ -59,7 +58,7 @@ function HomeContent() {
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
   const [isDoctorDetailOpen, setIsDoctorDetailOpen] = useState(false);
   const [isAddDoctorOpen, setIsAddDoctorOpen] = useState(false);
-  const mapView = (["doctors", "reports", "farmacias", "ofertas"].includes(searchParams.get("view") ?? "")
+  const mapView = (["doctors", "reports", "farmacias"].includes(searchParams.get("view") ?? "")
     ? searchParams.get("view")
     : "reports") as MapView;
 
@@ -141,7 +140,7 @@ function HomeContent() {
 
   const handleMapClick = (lat: number, lng: number) => {
     if (relocatingDoctorId) return;
-    if (mapView === "farmacias" || mapView === "ofertas") return;
+    if (mapView === "farmacias") return;
     setSelectedLocation({ lat, lng });
     if (mapView === "doctors") {
       setIsAddDoctorOpen(true);
@@ -375,13 +374,7 @@ function HomeContent() {
       {/* Navbar */}
       {/* Navbar */}
       <div data-tour="view-pills">
-        <Navbar
-          totalReports={reports.length}
-          onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          mapView={mapView}
-          onMapViewChange={(v) => { setMapView(v as MapView); if (v === "doctors" || v === "farmacias" || v === "ofertas") setIsSidebarOpen(false); }}
-          sidebarDisabled={mapView === "doctors" || mapView === "farmacias" || mapView === "ofertas"}
-        />
+        <Navbar />
       </div>
 
       {/* Contenedor principal con navbar */}
@@ -654,12 +647,6 @@ function HomeContent() {
           <FloatingBottomNav />
         </div>
       )}
-
-
-
-
-      {/* Vista de ofertas de supermercados */}
-      <OfertasView isVisible={mapView === "ofertas"} />
 
       {/* Ticker de reportes recientes */}
       {mapView === "reports" && (

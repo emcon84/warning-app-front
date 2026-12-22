@@ -3,7 +3,7 @@
   "name": "Reportes Reconquista",
   "short_name": "Reportes RQ",
   "description": "Sistema de reportes ciudadanos para Reconquista, Santa Fe",
-  "start_url": "/home",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#2563eb",

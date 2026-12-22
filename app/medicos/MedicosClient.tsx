@@ -100,7 +100,7 @@ export default function MedicosClient({ doctors }: Props) {
 
   return (
     <div className={`min-h-screen ${bg} ${textPrimary}`}>
-      <Navbar mapView="doctors" />
+      <Navbar />
 
       <div className="max-w-xl md:max-w-5xl mx-auto px-4 md:px-8 pt-28 pb-32 overflow-x-hidden">
 

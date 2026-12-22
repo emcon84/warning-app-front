@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Megaphone, Stethoscope, Wrench, X } from "lucide-react";
+import { Megaphone, Stethoscope, X } from "lucide-react";
 
 const STORAGE_KEY = "tutorial-done";
 
@@ -15,7 +15,7 @@ const STEPS: Step[] = [
   {
     title: "Bienvenido a Reportes Reconquista",
     description:
-      "Tu app para estar conectado con tu ciudad. Reporta problemas, encontra profesionales y mucho mas.",
+      "Tu app para estar conectado con tu ciudad. Reporta problemas, encontra medicos y consulta la farmacia de turno.",
   },
   {
     icon: <Megaphone className="w-8 h-8 text-amber-400" />,
@@ -28,12 +28,6 @@ const STEPS: Step[] = [
     title: "Encontra medicos y farmacias",
     description:
       "Busca medicos por especialidad y obra social. Consulta que farmacia esta de turno hoy.",
-  },
-  {
-    icon: <Wrench className="w-8 h-8 text-blue-400" />,
-    title: "Contratar profesionales",
-    description:
-      "Plomeros, electricistas, albaniles y mas. Contactalos directamente desde la app de forma privada.",
   },
 ];
 

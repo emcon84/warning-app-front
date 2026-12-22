@@ -1,75 +1,33 @@
 "use client";
 
 import { Suspense } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { Home, Wrench, Store, ShoppingCart, MoreHorizontal } from "lucide-react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useTheme } from "../contexts/ThemeContext";
+import { NAV_ITEMS, isNavItemActive } from "./navItems";
 
-const ITEMS = [
-  { label: "Home",      Icon: Home,           href: "/home"      },
-  { label: "Oficios",   Icon: Wrench,         href: "/oficios"   },
-  { label: "Comercios", Icon: Store,          href: "/comercios" },
-  { label: "Ofertas",   Icon: ShoppingCart,   href: "/ofertas"   },
-  { label: "Mas",       Icon: MoreHorizontal, href: "/mas"       },
-];
-
-const HIDDEN_PATHS = [
-  "/",
-  "/sign-in",
-  "/sign-up",
-  "/profesional/nuevo",
-  "/profesional/editar",
-  "/comercio/nuevo",
-  "/empleo/nuevo",
-];
+const HIDDEN_PATHS = ["/sign-in", "/sign-up", "/admin"];
 
 function Nav() {
   const router = useRouter();
   const pathname = usePathname();
+  const view = useSearchParams().get("view");
   const { isDark } = useTheme();
 
-  const shouldHide =
-    HIDDEN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/")) ||
-    pathname.startsWith("/chat/") ||
-    pathname.startsWith("/admin");
-
-  if (shouldHide) return null;
-
-  function isActive(href: string) {
-    if (href === "/mas") {
-      return pathname === "/mas" || pathname === "/app"
-        || pathname.startsWith("/medicos") || pathname.startsWith("/farmacias");
-    }
-    if (href === "/home") return pathname === "/home";
-    if (href === "/oficios") return pathname === "/oficios" || pathname.startsWith("/profesional");
-    if (href === "/comercios") return pathname.startsWith("/comercios") || pathname.startsWith("/comercio");
-    if (href === "/empleos") return pathname.startsWith("/empleos") || pathname.startsWith("/empleo") || pathname.startsWith("/vacante");
-    return pathname === href || pathname.startsWith(href + "/");
-  }
+  if (HIDDEN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) return null;
 
   return (
     <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-[1001] backdrop-blur-md border-t safe-area-bottom ${isDark ? "bg-gray-900/95 border-gray-800" : "bg-white/95 border-gray-200"}`}>
       <div className="flex items-center justify-around px-1 py-2">
-        {ITEMS.map(({ label, Icon, href }) => {
-          const active = isActive(href);
+        {NAV_ITEMS.map(({ label, Icon, href }) => {
+          const color = isNavItemActive(href, pathname, view) ? "text-blue-400" : "text-gray-500";
           return (
             <button
               key={label}
               onClick={() => router.push(href)}
               className="flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl transition-colors min-w-0 flex-1"
             >
-              <Icon
-                className={`w-5 h-5 flex-shrink-0 transition-colors ${
-                  active ? "text-blue-400" : "text-gray-500"
-                }`}
-              />
-              <span
-                className={`text-[9px] font-medium leading-none transition-colors ${
-                  active ? "text-blue-400" : "text-gray-500"
-                }`}
-              >
-                {label}
-              </span>
+              <Icon className={`w-5 h-5 flex-shrink-0 transition-colors ${color}`} />
+              <span className={`text-[9px] font-medium leading-none transition-colors ${color}`}>{label}</span>
             </button>
           );
         })}

@@ -10,7 +10,7 @@ export default function PageViewTracker() {
 
   useEffect(() => {
     // Only track home page for now
-    const isHome = pathname === "/home" || pathname.startsWith("/home");
+    const isHome = pathname === "/";
     if (!isHome) return;
 
     const section = "home";

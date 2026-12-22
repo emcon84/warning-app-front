@@ -11,14 +11,6 @@ const withPWA = withPWAInit({
     disableDevLogs: true,
     skipWaiting: true,
     clientsClaim: true,
-    runtimeCaching: [
-      {
-        // Share routes generate dynamic images — never cache them
-        urlPattern: /^\/share\//,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        handler: "NetworkOnly" as any,
-      },
-    ],
   },
 });
 
@@ -84,12 +76,10 @@ const nextConfig: NextConfig = {
     ],
   },
   async redirects() {
+    // Removed content sections answer 410 in proxy.ts instead.
     return [
-      {
-        source: "/empleado/:path*",
-        destination: "/empleo/:path*",
-        permanent: true, // 301 — mantiene SEO juice
-      },
+      { source: "/home", destination: "/", permanent: true },
+      { source: "/mas", destination: "/", permanent: true },
     ];
   },
   async headers() {
