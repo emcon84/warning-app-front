@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Camera, CheckCircle, Loader2, LocateFixed, MapPin, MoreHorizontal, Phone, Share2, X } from "lucide-react";
+import { ArrowLeft, Camera, CheckCircle, HeartHandshake, Loader2, LocateFixed, MapPin, MoreHorizontal, Phone, Share2, X } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import type { CreateReportData, Report } from "../types";
 import { getCategoryIcon } from "../utils/categoryHelpers";
@@ -323,11 +323,18 @@ export default function ReportModal({ initialLocation, onClose, onSubmit }: Repo
         )}
 
         {step === "done" && problem && report && (
-          <div className="flex flex-1 flex-col justify-center overflow-y-auto p-6 text-center">
-            <CheckCircle className="mx-auto h-20 w-20 text-green-600" />
+          <div className="flex flex-1 flex-col overflow-y-auto p-6 text-center">
+            <CheckCircle className="mx-auto mt-auto h-20 w-20 flex-shrink-0 text-green-600" />
             <h2 className="mt-4 text-3xl font-black">¡Listo, gracias!</h2>
-            <p className="mt-2 text-lg">Tu aviso ya está en el mapa. Compartilo para que lo vean más vecinos.</p>
-            <div className="mt-8 space-y-3">
+            <p className="mt-2 text-lg">Tu aviso ya está en el mapa.</p>
+            <div className="mt-6 flex items-center gap-4 rounded-2xl bg-green-50 p-4 text-left text-green-900 dark:bg-green-950 dark:text-green-100">
+              <HeartHandshake className="h-10 w-10 flex-shrink-0" />
+              <p>
+                <strong className="block text-lg leading-snug">Entre todos nos ayudamos</strong>
+                Con cada aviso hacés una comunidad mejor. Si ves otro problema, contalo.
+              </p>
+            </div>
+            <div className="mb-auto mt-6 space-y-3">
               <a
                 href={whatsappUrl(`*${problem.label}*${place ? ` cerca de ${place}` : ""}\n${comment.trim() ? `${comment.trim()}\n` : ""}\nMiralo en el mapa:\nhttps://reportesreconquista.com/?report=${report.id}`)}
                 target="_blank" rel="noopener noreferrer" className={PRIMARY}
