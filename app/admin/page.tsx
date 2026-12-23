@@ -7,6 +7,7 @@ import Navbar from "../components/Navbar";
 import { useTheme } from "../contexts/ThemeContext";
 import type { Report } from "./types";
 import { AdminReportsTab } from "./components/AdminReportsTab";
+import { AdminNewsAccidents } from "./components/AdminNewsAccidents";
 import { API_URL } from "../lib/api/client";
 import { useIsAdmin } from "../hooks/useIsAdmin";
 
@@ -68,8 +69,11 @@ export default function AdminPage() {
       <Navbar />
 
       <div className="max-w-3xl mx-auto px-4 pt-20 md:pt-28 pb-40">
-        <div className="mb-6">
-          <h1 className={`text-xl font-bold ${textPrimary}`}>Panel de administración</h1>
+        <h1 className={`mb-6 text-xl font-bold ${textPrimary}`}>Panel de administración</h1>
+
+        <AdminNewsAccidents getToken={getToken} onPublished={loadReports} />
+
+        <div className="mb-3">
           <p className={`text-sm ${textMuted} mt-0.5`}>Reportes ({reports.length})</p>
         </div>
 

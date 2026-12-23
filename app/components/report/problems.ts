@@ -12,12 +12,13 @@ export const COMMON_PROBLEMS: Problem[] = [
   { category: "fugas_agua", label: "Pérdida de agua" },
   { category: "pastizales", label: "Yuyos altos" },
   { category: "arboles", label: "Árbol caído" },
+  { category: "accidente", label: "Choque o accidente" },
+  { category: "drenaje", label: "Cloaca o desagüe" },
   { category: "robo", label: "Robo" },
 ];
 
 export const OTHER_PROBLEMS: Problem[] = [
   { category: "personas_sospechosas", label: "Gente sospechosa" },
-  { category: "drenaje", label: "Cloaca o desagüe" },
   { category: "banquetas", label: "Vereda rota" },
   { category: "semaforos", label: "Semáforo" },
   { category: "escombros", label: "Escombros" },

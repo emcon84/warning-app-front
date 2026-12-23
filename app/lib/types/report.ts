@@ -21,6 +21,7 @@ export type ReportCategory =
   | "senalizacion"
   | "estacionamiento"
   | "transporte"
+  | "accidente"
   | "otro"
   | "voz";
 
@@ -36,6 +37,8 @@ export interface Report {
   photos?: string[];
   createdAt: Date;
   isUrgent?: boolean;
+  /** Article the report comes from, when it was not sent by a neighbor. */
+  sourceUrl?: string | null;
 }
 
 export interface CreateReportData {

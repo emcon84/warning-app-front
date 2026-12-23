@@ -286,6 +286,7 @@ export default function ReportsTableModal({
                 <option value="senalizacion">Señalización</option>
                 <option value="estacionamiento">Estacionamiento</option>
                 <option value="transporte">Transporte</option>
+                <option value="accidente">Choque o accidente</option>
                 <option value="otro">Otro problema</option>
               </select>
 

@@ -41,6 +41,7 @@ const CATEGORIES: { value: ReportCategory; label: string }[] = [
   { value: "senalizacion", label: "🛑 Señalización" },
   { value: "estacionamiento", label: "🅿️ Estacionamiento" },
   { value: "transporte", label: "🚌 Transporte público" },
+  { value: "accidente", label: "Choque o accidente" },
   { value: "otro", label: "Otro problema" },
   { value: "voz", label: "🎙️ Reporte de voz" },
 ];

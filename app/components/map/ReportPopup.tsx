@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Share2, Phone, AlertTriangle } from "lucide-react";
+import { Share2, Phone, AlertTriangle, Newspaper } from "lucide-react";
 import { getCategoryLabel, getCategoryIcon } from "@/utils/categoryHelpers";
 import type { Report } from "@/types";
 
@@ -89,6 +89,17 @@ export function ReportPopup({ report }: Props) {
         </p>
         <p className="text-gray-500 mt-1">{new Date(report.createdAt).toLocaleString("es-AR")}</p>
       </div>
+
+      {report.sourceUrl && (
+        <a
+          href={report.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 flex w-full items-center justify-center gap-1 rounded border border-current px-3 py-1.5 text-xs font-semibold !text-inherit"
+        >
+          <Newspaper className="w-3 h-3" /> Leer en Reconquista Noticias
+        </a>
+      )}
 
       {report.category === "robo" && report.isUrgent && (
         <div className="mt-3 p-2 bg-red-50 border border-red-300 rounded">

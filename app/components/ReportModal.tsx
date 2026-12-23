@@ -53,7 +53,7 @@ function Tile({ icon, label, onClick }: { icon: React.ReactNode; label: string; 
   return (
     <button
       onClick={onClick}
-      className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-gray-50 p-3 text-center text-base font-semibold leading-tight hover:border-green-600 active:bg-green-50 dark:border-gray-700 dark:bg-gray-800 dark:active:bg-gray-700"
+      className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-gray-50 p-3 text-center text-base font-semibold leading-tight hover:border-green-600 active:bg-green-50 dark:border-gray-700 dark:bg-gray-800 dark:active:bg-gray-700"
     >
       <span className="text-green-700 dark:text-green-400">{icon}</span>
       {label}
@@ -81,6 +81,7 @@ export default function ReportModal({ initialLocation, onClose, onSubmit }: Repo
   const locationRequest = useRef(0);
 
   const isSecurity = !!problem && SECURITY.includes(problem.category);
+  const isAccident = problem?.category === "accidente";
   const needsComment = problem?.category === "otro" && !comment.trim();
 
   useEffect(() => {
@@ -138,14 +139,14 @@ export default function ReportModal({ initialLocation, onClose, onSubmit }: Repo
   function pickProblem(picked: Problem) {
     setProblem(picked);
     setIsUrgent(false);
-    if (SECURITY.includes(picked.category)) setStep("urgency");
+    if (SECURITY.includes(picked.category) || picked.category === "accidente") setStep("urgency");
     else goToPlace();
   }
 
   function goBack() {
     if (step === "problem") setShowOthers(false);
     else if (step === "urgency") setStep("problem");
-    else if (step === "place") setStep(isSecurity ? "urgency" : "problem");
+    else if (step === "place") setStep(isSecurity || isAccident ? "urgency" : "problem");
     else if (step === "details") setStep("place");
   }
 
@@ -190,7 +191,7 @@ export default function ReportModal({ initialLocation, onClose, onSubmit }: Repo
   const stepNumber = { problem: 1, urgency: 1, place: 2, details: 3, done: 3 }[step];
   const title = {
     problem: "¿Qué pasa?",
-    urgency: "¿Está pasando ahora?",
+    urgency: isAccident ? "¿Hay heridos?" : "¿Está pasando ahora?",
     place: "¿Dónde es?",
     details: "¿Querés sumar una foto?",
     done: "",
@@ -234,14 +235,20 @@ export default function ReportModal({ initialLocation, onClose, onSubmit }: Repo
 
         {step === "urgency" && (
           <div className="flex-1 space-y-3 overflow-y-auto px-5 pb-6">
-            <p className="text-base">Si hay alguien en peligro, primero llamá al 911.</p>
+            <p className="text-base">{isAccident ? "Si hay alguien lastimado, primero llamá al 911." : "Si hay alguien en peligro, primero llamá al 911."}</p>
             <a href="tel:911" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-700 px-5 py-4 text-lg font-bold text-white hover:bg-red-800">
               <Phone className="h-6 w-6" />
               Llamar al 911
             </a>
             <div className="space-y-3 pt-4">
-              <button onClick={() => { setIsUrgent(true); goToPlace(); }} className={SECONDARY}>Sí, está pasando ahora</button>
-              <button onClick={() => { setIsUrgent(false); goToPlace(); }} className={SECONDARY}>No, ya pasó</button>
+              {isAccident ? (
+                <button onClick={goToPlace} className={SECONDARY}>Seguir con el aviso</button>
+              ) : (
+                <>
+                  <button onClick={() => { setIsUrgent(true); goToPlace(); }} className={SECONDARY}>Sí, está pasando ahora</button>
+                  <button onClick={() => { setIsUrgent(false); goToPlace(); }} className={SECONDARY}>No, ya pasó</button>
+                </>
+              )}
             </div>
           </div>
         )}
