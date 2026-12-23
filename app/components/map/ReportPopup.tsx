@@ -66,7 +66,7 @@ export function ReportPopup({ report }: Props) {
       )}
 
       <div className="mb-2">
-        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs font-semibold bg-gray-100">
+        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs font-semibold bg-gray-100 text-gray-800">
           <Icon className="w-3 h-3" />
           {getCategoryLabel(report.category)}
         </span>
