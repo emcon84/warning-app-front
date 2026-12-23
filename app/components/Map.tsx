@@ -113,7 +113,8 @@ export default function MapComponent({
           position={[report.lat, report.lng]}
           icon={createCustomIcon(report.category as any)}
         >
-          <Popup>
+          {/* Leaves room for the weather alert banner on top of the map */}
+          <Popup autoPanPaddingTopLeft={[10, 110]}>
             <ReportPopup report={report} />
           </Popup>
         </Marker>
