@@ -1,4 +1,4 @@
-import { apiFetch, jsonHeader } from "./client";
+import { apiFetch, authHeader, jsonHeader } from "./client";
 import type { Report, CreateReportData, ReportFilters } from "../types/report";
 
 export async function getReports(filters?: ReportFilters): Promise<Report[]> {
@@ -34,7 +34,7 @@ export async function createReport(data: CreateReportData): Promise<Report> {
   return apiFetch<Report>("/api/reports", { method: "POST", body: fd });
 }
 
-export async function updateReport(id: string, data: Partial<CreateReportData>): Promise<Report> {
+export async function updateReport(id: string, data: Partial<CreateReportData>, token: string): Promise<Report> {
   if (data.photos && data.photos.length > 0) {
     const fd = new FormData();
     if (data.category) fd.append("category", data.category);
@@ -43,15 +43,15 @@ export async function updateReport(id: string, data: Partial<CreateReportData>):
     if (data.direccion) fd.append("direccion", data.direccion);
     if (data.isUrgent !== undefined) fd.append("isUrgent", data.isUrgent.toString());
     data.photos.forEach((photo, i) => fd.append(`photo${i}`, photo));
-    return apiFetch<Report>(`/api/reports/${id}`, { method: "PUT", body: fd });
+    return apiFetch<Report>(`/api/reports/${id}`, { method: "PUT", headers: authHeader(token), body: fd });
   }
   return apiFetch<Report>(`/api/reports/${id}`, {
     method: "PUT",
-    headers: jsonHeader(),
+    headers: { ...jsonHeader(), ...authHeader(token) },
     body: JSON.stringify(data),
   });
 }
 
-export async function deleteReport(id: string): Promise<void> {
-  await apiFetch<void>(`/api/reports/${id}`, { method: "DELETE" });
+export async function deleteReport(id: string, token: string): Promise<void> {
+  await apiFetch<void>(`/api/reports/${id}`, { method: "DELETE", headers: authHeader(token) });
 }

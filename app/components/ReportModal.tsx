@@ -1,397 +1,360 @@
 "use client";
 
-import { useState } from "react";
-import { ReportCategory } from "../types";
-import { MapPin, Calendar, Trash2, Construction, Phone, AlertTriangle, Share2, ChevronRight, ChevronLeft, Camera } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { ArrowLeft, Camera, CheckCircle, Loader2, LocateFixed, MapPin, MoreHorizontal, Phone, Share2, X } from "lucide-react";
+import { useTheme } from "../contexts/ThemeContext";
+import type { CreateReportData, Report } from "../types";
+import { getCategoryIcon } from "../utils/categoryHelpers";
+import { CITY_CENTER, UNKNOWN_ADDRESS, findAddress, isNearCity, type Address, type Coordinates } from "./report/location";
+import { COMMON_PROBLEMS, OTHER_PROBLEMS, PUBLIC_SERVICES, SECURITY, type Problem } from "./report/problems";
+import { shrinkPhoto } from "./report/shrinkPhoto";
+
+const LocationPicker = dynamic(() => import("./report/LocationPicker"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-gray-200 dark:bg-gray-800" />,
+});
+
+const PUBLIC_SERVICES_PHONE = "5493482519279";
+const OJOS_EN_ALERTA_PHONE = "5493482730030";
+const MAX_PHOTOS = 4;
+
+type Step = "problem" | "urgency" | "place" | "details" | "done";
+type LocationStatus = "locating" | "found" | "unknown";
 
 interface ReportModalProps {
-  isOpen: boolean;
+  /** Set when the person started by tapping a point on the map. */
+  initialLocation: Coordinates | null;
   onClose: () => void;
-  onSubmit: (data: {
-    category: ReportCategory;
-    description: string;
-    barrio: string;
-    direccion: string;
-    photo?: File;
-    photos?: File[];
-    fecha?: string;
-    isUrgent?: boolean;
-  }) => void;
-  lat: number;
-  lng: number;
+  /** Must reject when the report could not be saved. */
+  onSubmit: (data: CreateReportData) => Promise<Report>;
 }
 
-const CATEGORIES: { value: ReportCategory; label: string }[] = [
-  { value: "basura", label: "Falta de recolección de basura" },
-  { value: "alumbrado", label: "Falta de alumbrado público" },
-  { value: "baches", label: "Baches en vía pública" },
-  { value: "pastizales", label: "Falta de limpieza de pastizales" },
-  { value: "robo", label: "Robo" },
-  { value: "personas_sospechosas", label: "Personas sospechosas" },
-  { value: "fugas_agua", label: "Fugas de agua" },
-  { value: "drenaje", label: "Problemas de alcantarillado/drenaje" },
-  { value: "banquetas", label: "Banquetas dañadas/obstruidas" },
-  { value: "semaforos", label: "Semáforos descompuestos" },
-  { value: "limpieza", label: "Falta de limpieza en áreas públicas" },
-  { value: "graffiti", label: "Vandalismo/grafiti" },
-  { value: "escombros", label: "Escombros o residuos voluminosos" },
-  { value: "arboles", label: "Árboles caídos/peligrosos" },
-  { value: "vandalismo", label: "Daños a propiedad pública" },
-  { value: "vehiculos_abandonados", label: "Vehículos abandonados" },
-  { value: "iluminacion", label: "Falta de iluminación" },
-  { value: "animales_callejeros", label: "Animales callejeros" },
-  { value: "plagas", label: "Plagas urbanas" },
-  { value: "senalizacion", label: "Señalización dañada" },
-  { value: "estacionamiento", label: "Problemas de estacionamiento" },
-  { value: "transporte", label: "Problemas de transporte público" },
-];
+const PRIMARY = "flex w-full items-center justify-center gap-2 rounded-2xl bg-green-700 px-5 py-4 text-lg font-bold text-white hover:bg-green-800 disabled:bg-gray-300 disabled:text-gray-600 dark:disabled:bg-gray-700 dark:disabled:text-gray-300";
+const SECONDARY = "flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-gray-300 px-5 py-3.5 text-base font-semibold hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800";
 
-const SERVICIOS_PUBLICOS_CATS = ["basura", "alumbrado", "pastizales", "fugas_agua", "drenaje", "limpieza", "escombros", "baches", "banquetas"];
+function whatsappUrl(text: string, phone = ""): string {
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+}
 
-export default function ReportModal({ isOpen, onClose, onSubmit, lat, lng }: ReportModalProps) {
-  const [step, setStep] = useState(1);
-  const [category, setCategory] = useState<ReportCategory>("basura");
+function ProblemGrid({ problems, onPick, children }: { problems: Problem[]; onPick: (p: Problem) => void; children?: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {problems.map((problem) => {
+        const Icon = getCategoryIcon(problem.category);
+        return <Tile key={problem.category} icon={<Icon className="h-9 w-9" />} label={problem.label} onClick={() => onPick(problem)} />;
+      })}
+      {children}
+    </div>
+  );
+}
+
+function Tile({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-gray-200 bg-gray-50 p-3 text-center text-base font-semibold leading-tight hover:border-green-600 active:bg-green-50 dark:border-gray-700 dark:bg-gray-800 dark:active:bg-gray-700"
+    >
+      <span className="text-green-700 dark:text-green-400">{icon}</span>
+      {label}
+    </button>
+  );
+}
+
+export default function ReportModal({ initialLocation, onClose, onSubmit }: ReportModalProps) {
+  const { isDark } = useTheme();
+  const [step, setStep] = useState<Step>("problem");
+  const [showOthers, setShowOthers] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [isUrgent, setIsUrgent] = useState(false);
-  const [barrio, setBarrio] = useState("");
-  const [direccion, setDireccion] = useState("");
-  const [fecha, setFecha] = useState("");
-  const [description, setDescription] = useState("");
-  const [photos, setPhotos] = useState<File[]>([]);
-  const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
+  const [position, setPosition] = useState<Coordinates>(initialLocation ?? CITY_CENTER);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>(initialLocation ? "found" : "unknown");
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
+  const [address, setAddress] = useState<Address | null>(null);
+  const [isFindingAddress, setIsFindingAddress] = useState(false);
+  const [comment, setComment] = useState("");
+  const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
+  const [isSending, setIsSending] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
+  const [report, setReport] = useState<Report | null>(null);
+  // Ignores a slow GPS answer once the person has placed the pin
+  const locationRequest = useRef(0);
 
-  if (!isOpen) return null;
+  const isSecurity = !!problem && SECURITY.includes(problem.category);
+  const needsComment = problem?.category === "otro" && !comment.trim();
 
-  const isSecurityCat = category === "robo" || category === "personas_sospechosas";
-  const isServiciosCat = SERVICIOS_PUBLICOS_CATS.includes(category);
+  useEffect(() => {
+    if (locationStatus !== "found") return;
+    const controller = new AbortController();
+    setAddress(null);
+    setIsFindingAddress(true);
+    const timer = setTimeout(() => {
+      findAddress(position, controller.signal)
+        .then(setAddress)
+        .catch(() => {})
+        .finally(() => { if (!controller.signal.aborted) setIsFindingAddress(false); });
+    }, 700);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [position, locationStatus]);
 
-  const reset = () => {
-    setStep(1);
-    setCategory("basura");
+  function locate() {
+    if (!navigator.geolocation) return;
+    const request = ++locationRequest.current;
+    setLocationStatus("locating");
+    setLocationNotice(null);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (request !== locationRequest.current) return;
+        const found = { lat: coords.latitude, lng: coords.longitude };
+        if (isNearCity(found)) {
+          setPosition(found);
+          setLocationStatus("found");
+        } else {
+          setLocationStatus("unknown");
+          setLocationNotice("Parece que no estás en Reconquista.");
+        }
+      },
+      () => {
+        if (request !== locationRequest.current) return;
+        setLocationStatus("unknown");
+        setLocationNotice("No pudimos ver dónde estás.");
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+    );
+  }
+
+  function placePin(next: Coordinates) {
+    locationRequest.current++;
+    setPosition({ lat: next.lat, lng: next.lng });
+    setLocationStatus("found");
+    setLocationNotice(null);
+  }
+
+  function goToPlace() {
+    setStep("place");
+    if (locationStatus === "unknown") locate();
+  }
+
+  function pickProblem(picked: Problem) {
+    setProblem(picked);
     setIsUrgent(false);
-    setBarrio("");
-    setDireccion("");
-    setFecha("");
-    setDescription("");
-    setPhotos([]);
-    setPhotoPreviews([]);
-  };
+    if (SECURITY.includes(picked.category)) setStep("urgency");
+    else goToPlace();
+  }
 
-  const handleClose = () => { reset(); onClose(); };
+  function goBack() {
+    if (step === "problem") setShowOthers(false);
+    else if (step === "urgency") setStep("problem");
+    else if (step === "place") setStep(isSecurity ? "urgency" : "problem");
+    else if (step === "details") setStep("place");
+  }
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    setPhotos(files);
-    const previews: string[] = [];
-    let loaded = 0;
-    files.forEach(file => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        previews.push(reader.result as string);
-        if (++loaded === files.length) setPhotoPreviews([...previews]);
-      };
-      reader.readAsDataURL(file);
-    });
-  };
+  async function addPhotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    const added = await Promise.all(files.slice(0, MAX_PHOTOS - photos.length).map(async (original) => {
+      const file = await shrinkPhoto(original);
+      return { file, preview: URL.createObjectURL(file) };
+    }));
+    setPhotos((current) => [...current, ...added].slice(0, MAX_PHOTOS));
+  }
 
-  const removePhoto = (i: number) => {
-    setPhotos(photos.filter((_, idx) => idx !== i));
-    setPhotoPreviews(photoPreviews.filter((_, idx) => idx !== i));
-  };
+  async function send() {
+    if (!problem || isSending) return;
+    setIsSending(true);
+    setHasFailed(false);
+    try {
+      // Someone quick can get here before the address does
+      const place = address ?? await findAddress(position, AbortSignal.timeout(4_000)).catch(() => null);
+      setAddress(place);
+      setReport(await onSubmit({
+        ...position,
+        ...(place ?? UNKNOWN_ADDRESS),
+        category: problem.category,
+        description: comment.trim() || problem.label,
+        photos: photos.map((p) => p.file),
+        isUrgent,
+      }));
+      setStep("done");
+    } catch {
+      setHasFailed(true);
+    } finally {
+      setIsSending(false);
+    }
+  }
 
-  const handleSubmit = () => {
-    if (!description.trim() || !barrio.trim() || !direccion.trim()) return;
-    onSubmit({
-      category,
-      description,
-      barrio,
-      direccion,
-      photos: photos.length > 0 ? photos : undefined,
-      fecha: fecha || undefined,
-      isUrgent: isSecurityCat ? isUrgent : false,
-    });
-    reset();
-  };
-
-  const canGoStep2 = true; // categoría siempre tiene un valor
-  const canGoStep3 = barrio.trim() && direccion.trim();
-  const canSubmit = description.trim() && barrio.trim() && direccion.trim();
-
-  // Mensaje de WhatsApp para servicios públicos
-  const sendServiciosPublicos = () => {
-    const labels: Record<string, string> = { basura: "Basura sin recolectar", alumbrado: "Problema de alumbrado", pastizales: "Pastizales altos", fugas_agua: "Fuga de agua", drenaje: "Problema de drenaje", limpieza: "Falta de limpieza", escombros: "Escombros", baches: "Baches", banquetas: "Banquetas dañadas" };
-    const msg = `🏛️ *RECLAMO DE SERVICIOS PÚBLICOS*\n\n📋 *Tipo:* ${labels[category] || category}\n📝 *Descripción:* ${description}\n📍 *Barrio:* ${barrio}\n📍 *Dirección:* ${direccion}\n🗺️ https://www.google.com/maps?q=${lat},${lng}\n📅 ${new Date().toLocaleDateString("es-AR")}\n🌐 reportesreconquista.com`;
-    window.open(`https://wa.me/5493482519279?text=${encodeURIComponent(msg)}`, "_blank");
-  };
-
-  const sendUrgente = () => {
-    const title = category === "robo" ? "ALERTA DE ROBO EN EJECUCIÓN" : "ALERTA DE PERSONAS SOSPECHOSAS";
-    const msg = `🚨 *${title}*\n\n⚠️ *URGENTE - Reconquista, Santa Fe*\n📝 *Descripción:* ${description}\n📍 Barrio: ${barrio}\n📍 Dirección: ${direccion}\n🗺️ https://www.google.com/maps?q=${lat},${lng}\n⏰ Ahora mismo\n🌐 reportesreconquista.com`;
-    window.open(`https://wa.me/5493482730030?text=${encodeURIComponent(msg)}`, "_blank");
-  };
-
-  const STEP_LABELS = ["Categoría", "Lugar", "Detalle"];
+  const place = address
+    ? `${address.direccion}${address.barrio !== UNKNOWN_ADDRESS.barrio ? `, barrio ${address.barrio}` : ""}`
+    : null;
+  const mapsUrl = `https://www.google.com/maps?q=${position.lat},${position.lng}`;
+  const stepNumber = { problem: 1, urgency: 1, place: 2, details: 3, done: 3 }[step];
+  const title = {
+    problem: "¿Qué pasa?",
+    urgency: "¿Está pasando ahora?",
+    place: "¿Dónde es?",
+    details: "¿Querés sumar una foto?",
+    done: "",
+  }[step];
+  const canGoBack = step !== "done" && (step !== "problem" || showOthers);
 
   return (
-    <div
-      className="fixed inset-0 flex items-end sm:items-center justify-center"
-      style={{ zIndex: 9999, backgroundColor: "rgba(0,0,0,0.6)" }}
-      onClick={handleClose}
-    >
-      <div
-        className="bg-white dark:bg-gray-900 w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl shadow-2xl flex flex-col"
-        style={{ maxHeight: "92vh" }}
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b dark:border-gray-700 flex-shrink-0">
-          <h2 className="text-base font-bold text-gray-900 dark:text-white">Crear Reporte</h2>
-          <button onClick={handleClose} className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full">
-            <svg className="w-5 h-5 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+    <div className="fixed inset-0 z-[9999] flex justify-center bg-black/60 text-gray-900 dark:text-white sm:items-center" role="dialog" aria-modal="true" aria-label="Avisar un problema">
+      <div className="flex h-dvh w-full flex-col bg-white dark:bg-gray-900 sm:h-[min(46rem,92dvh)] sm:max-w-lg sm:overflow-hidden sm:rounded-3xl">
+        <header className="flex flex-shrink-0 items-center gap-2 px-3 pt-3">
+          {canGoBack && (
+            <button onClick={goBack} disabled={isSending} aria-label="Volver" className="rounded-full p-3 hover:bg-gray-100 dark:hover:bg-gray-800">
+              <ArrowLeft className="h-6 w-6" />
+            </button>
+          )}
+          {step !== "done" && (
+            <div className="flex flex-1 gap-1.5 px-2" role="img" aria-label={`Paso ${stepNumber} de 3`}>
+              {[1, 2, 3].map((n) => (
+                <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= stepNumber ? "bg-green-600" : "bg-gray-200 dark:bg-gray-700"}`} />
+              ))}
+            </div>
+          )}
+          <button onClick={onClose} disabled={isSending} aria-label="Cerrar" className="ml-auto rounded-full p-3 hover:bg-gray-100 dark:hover:bg-gray-800">
+            <X className="h-6 w-6" />
           </button>
-        </div>
+        </header>
 
-        {/* Progress */}
-        <div className="flex items-center px-4 py-2 gap-2 flex-shrink-0">
-          {STEP_LABELS.map((label, i) => {
-            const n = i + 1;
-            const active = step === n;
-            const done = step > n;
-            return (
-              <div key={n} className="flex items-center gap-2 flex-1">
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 transition-colors ${done ? "bg-green-500 text-white" : active ? "bg-blue-600 text-white" : "bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400"}`}>
-                  {done ? "✓" : n}
-                </div>
-                <span className={`text-xs font-medium truncate ${active ? "text-blue-600 dark:text-blue-400" : done ? "text-green-600 dark:text-green-400" : "text-gray-400"}`}>{label}</span>
-                {i < STEP_LABELS.length - 1 && <div className={`h-0.5 flex-1 rounded ${done ? "bg-green-400" : "bg-gray-200 dark:bg-gray-700"}`} />}
-              </div>
-            );
-          })}
-        </div>
+        {title && <h2 className="flex-shrink-0 px-5 pb-4 pt-2 text-2xl font-black">{title}</h2>}
 
-        {/* Ubicación (siempre visible) */}
-        <div className="mx-4 mb-2 text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 flex-shrink-0">
-          <MapPin className="w-3 h-3 flex-shrink-0" />
-          {lat.toFixed(5)}, {lng.toFixed(5)}
-        </div>
+        {step === "problem" && (
+          <div className="flex-1 overflow-y-auto px-5 pb-6">
+            {showOthers ? (
+              <ProblemGrid problems={OTHER_PROBLEMS} onPick={pickProblem} />
+            ) : (
+              <ProblemGrid problems={COMMON_PROBLEMS} onPick={pickProblem}>
+                <Tile icon={<MoreHorizontal className="h-9 w-9" />} label="Otro problema" onClick={() => setShowOthers(true)} />
+              </ProblemGrid>
+            )}
+          </div>
+        )}
 
-        {/* Contenido del paso — no scrollable salvo overflow extremo */}
-        <div className="flex-1 overflow-y-auto px-4 pb-2">
+        {step === "urgency" && (
+          <div className="flex-1 space-y-3 overflow-y-auto px-5 pb-6">
+            <p className="text-base">Si hay alguien en peligro, primero llamá al 911.</p>
+            <a href="tel:911" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-700 px-5 py-4 text-lg font-bold text-white hover:bg-red-800">
+              <Phone className="h-6 w-6" />
+              Llamar al 911
+            </a>
+            <div className="space-y-3 pt-4">
+              <button onClick={() => { setIsUrgent(true); goToPlace(); }} className={SECONDARY}>Sí, está pasando ahora</button>
+              <button onClick={() => { setIsUrgent(false); goToPlace(); }} className={SECONDARY}>No, ya pasó</button>
+            </div>
+          </div>
+        )}
 
-          {/* ── PASO 1: Categoría ── */}
-          {step === 1 && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                  Categoría del reporte <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={category}
-                  onChange={e => { setCategory(e.target.value as ReportCategory); setIsUrgent(false); }}
-                  className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                >
-                  {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-                </select>
-              </div>
-
-              {/* Alerta seguridad */}
-              {isSecurityCat && (
-                <div className="bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded-xl p-3">
-                  <div className="flex items-center gap-2 mb-2">
-                    <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 flex-shrink-0" />
-                    <h3 className="font-bold text-red-900 dark:text-red-300 text-sm">
-                      {category === "robo" ? "¿Robo en ejecución?" : "¿Situación en curso?"}
-                    </h3>
-                  </div>
-                  <label className="flex items-center gap-2 cursor-pointer mb-2">
-                    <input type="checkbox" checked={isUrgent} onChange={e => setIsUrgent(e.target.checked)} className="w-4 h-4 text-red-600 rounded" />
-                    <span className="text-xs text-red-800 dark:text-red-300">
-                      {category === "robo" ? "Este robo está sucediendo ahora" : "Esta situación está ocurriendo ahora"}
-                    </span>
-                  </label>
-                  {isUrgent && (
-                    <button
-                      type="button"
-                      onClick={() => window.location.href = "tel:911"}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-sm animate-pulse"
-                    >
-                      <Phone className="w-4 h-4" /> LLAMAR AL 911 AHORA
-                    </button>
-                  )}
-                  <p className="text-xs text-red-700 dark:text-red-400 mt-2">
-                    {category === "robo" ? "Si el robo está en curso, llamá al 911 primero." : "Si la situación es peligrosa, llamá al 911 primero."}
+        {step === "place" && (
+          <>
+            <div className="relative min-h-0 flex-1">
+              <LocationPicker center={position} onMove={placePin} isDark={isDark} />
+              <button onClick={locate} className="absolute bottom-7 right-3 z-10 flex items-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-bold text-gray-900 shadow-lg">
+                <LocateFixed className="h-5 w-5 text-blue-700" />
+                Donde estoy
+              </button>
+            </div>
+            <div className="flex-shrink-0 space-y-3 p-5" aria-live="polite">
+              {locationStatus === "locating" && (
+                <p className="flex items-center gap-2 text-lg font-semibold"><Loader2 className="h-5 w-5 animate-spin" /> Buscando dónde estás...</p>
+              )}
+              {locationStatus === "unknown" && (
+                <p className="text-lg font-semibold">{locationNotice} Mové el mapa hasta el lugar.</p>
+              )}
+              {locationStatus === "found" && (
+                <div>
+                  <p className="flex items-start gap-2 text-lg font-semibold leading-snug">
+                    <MapPin className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
+                    {place ? `Cerca de ${place}` : isFindingAddress ? "Buscando la dirección..." : "Lugar marcado en el mapa"}
                   </p>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">¿No es ahí? Mové el mapa con el dedo.</p>
                 </div>
               )}
-
+              <button onClick={() => setStep("details")} disabled={locationStatus !== "found"} className={PRIMARY}>Es acá</button>
             </div>
-          )}
+          </>
+        )}
 
-          {/* ── PASO 2: Lugar ── */}
-          {step === 2 && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                  Barrio <span className="text-red-500">*</span>
+        {step === "details" && (
+          <>
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4">
+              {photos.length > 0 && (
+                <ul className="grid grid-cols-2 gap-3">
+                  {photos.map((photo, i) => (
+                    <li key={photo.preview} className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photo.preview} alt={`Foto ${i + 1}`} className="h-32 w-full rounded-2xl object-cover" />
+                      <button onClick={() => setPhotos(photos.filter((p) => p !== photo))} aria-label={`Quitar foto ${i + 1}`} className="absolute right-1.5 top-1.5 rounded-full bg-black/70 p-2 text-white">
+                        <X className="h-5 w-5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {photos.length < MAX_PHOTOS && (
+                <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-gray-400 p-6 text-lg font-bold focus-within:ring-2 focus-within:ring-green-600 dark:border-gray-600">
+                  <Camera className="h-10 w-10 text-green-700 dark:text-green-400" />
+                  {photos.length > 0 ? "Agregar otra foto" : "Agregar foto"}
+                  <input type="file" accept="image/*" multiple onChange={addPhotos} className="sr-only" />
                 </label>
-                <input
-                  type="text"
-                  value={barrio}
-                  onChange={e => setBarrio(e.target.value)}
-                  placeholder="Ej: Centro, Villa Ocampo..."
-                  className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  autoFocus
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                  Dirección <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={direccion}
-                  onChange={e => setDireccion(e.target.value)}
-                  placeholder="Ej: Belgrano 1234"
-                  className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                />
-              </div>
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                  <Calendar className="w-4 h-4" /> Fecha <span className="font-normal text-gray-400">(opcional)</span>
-                </label>
-                <input
-                  type="date"
-                  value={fecha}
-                  onChange={e => setFecha(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                />
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Si no seleccionás una fecha, se usará la de hoy</p>
-              </div>
-            </div>
-          )}
-
-          {/* ── PASO 3: Detalle + envío ── */}
-          {step === 3 && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                  Descripción <span className="text-red-500">*</span>
-                </label>
+              )}
+              <label className="block text-base font-semibold">
+                {problem?.category === "otro" ? "Contanos qué pasa" : "¿Querés contar algo más? (opcional)"}
                 <textarea
-                  value={description}
-                  onChange={e => setDescription(e.target.value)}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
                   rows={3}
-                  placeholder="Describe qué sucedió (ej: La basura lleva 3 días sin recoger)"
-                  className="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm resize-none"
-                  autoFocus
+                  maxLength={1000}
+                  placeholder="Ejemplo: hace tres días que está así"
+                  className="mt-2 w-full resize-none rounded-2xl border-2 border-gray-300 bg-white p-4 text-base font-normal focus:border-green-600 focus:outline-none dark:border-gray-700 dark:bg-gray-800"
                 />
-              </div>
-
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                  <Camera className="w-4 h-4" /> Fotos <span className="font-normal text-gray-400">(opcional)</span>
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handlePhotoChange}
-                  className="w-full text-xs text-gray-600 dark:text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 dark:file:bg-blue-900/30 file:text-blue-700 dark:file:text-blue-400 hover:file:bg-blue-100"
-                />
-                {photoPreviews.length > 0 && (
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {photoPreviews.map((preview, i) => (
-                      <div key={i} className="relative">
-                        <img src={preview} alt={`Preview ${i + 1}`} className="w-full h-20 object-cover rounded-lg" />
-                        <button type="button" onClick={() => removePhoto(i)} className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center">
-                          <Trash2 className="w-2.5 h-2.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Contacto Rápido Servicios Públicos */}
-              {isServiciosCat && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-300 dark:border-blue-700 rounded-xl p-3">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <Construction className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <h3 className="font-bold text-blue-900 dark:text-blue-300 text-sm">Contacto Rápido — Servicios Públicos</h3>
-                  </div>
-                  {!canSubmit && (
-                    <p className="text-xs text-blue-700 dark:text-blue-400 mb-2">
-                      Completá la descripción para habilitar el envío directo.
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={sendServiciosPublicos}
-                    disabled={!canSubmit}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-semibold text-sm"
-                  >
-                    <Share2 className="w-4 h-4" /> Enviar Reclamo a Servicios Públicos
-                  </button>
-                </div>
-              )}
-
-              {isSecurityCat && isUrgent && canSubmit && (
-                <button
-                  type="button"
-                  onClick={sendUrgente}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-semibold text-sm"
-                >
-                  <Share2 className="w-4 h-4" /> Avisar a Ojos en Alerta
-                </button>
-              )}
+              </label>
             </div>
-          )}
-        </div>
+            <div className="flex-shrink-0 space-y-3 border-t border-gray-200 p-5 dark:border-gray-800">
+              <p className="text-sm text-gray-600 dark:text-gray-400">{problem?.label}{place && `, cerca de ${place}`}</p>
+              {hasFailed && <p role="alert" className="font-semibold text-red-700 dark:text-red-400">No se pudo enviar. Revisá tu conexión y probá de nuevo.</p>}
+              <button onClick={send} disabled={isSending || needsComment} className={PRIMARY}>
+                {isSending && <Loader2 className="h-5 w-5 animate-spin" />}
+                {isSending ? "Enviando..." : "Enviar aviso"}
+              </button>
+            </div>
+          </>
+        )}
 
-        {/* Footer con botones de navegación */}
-        <div className="flex gap-2 px-4 py-3 border-t dark:border-gray-700 flex-shrink-0">
-          {step > 1 ? (
-            <button
-              type="button"
-              onClick={() => setStep(s => s - 1)}
-              className="flex items-center gap-1 px-4 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl font-semibold text-sm hover:bg-gray-200 dark:hover:bg-gray-700"
-            >
-              <ChevronLeft className="w-4 h-4" /> Atrás
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleClose}
-              className="px-4 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl font-semibold text-sm hover:bg-gray-200 dark:hover:bg-gray-700"
-            >
-              Cancelar
-            </button>
-          )}
-
-          <div className="flex-1" />
-
-          {step < 3 ? (
-            <button
-              type="button"
-              onClick={() => setStep(s => s + 1)}
-              disabled={step === 2 && !canGoStep3}
-              className="flex items-center gap-1 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Siguiente <ChevronRight className="w-4 h-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-              className="flex items-center gap-1 px-5 py-2.5 bg-green-600 text-white rounded-xl font-semibold text-sm hover:bg-green-700 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Crear Reporte ✓
-            </button>
-          )}
-        </div>
+        {step === "done" && problem && report && (
+          <div className="flex flex-1 flex-col justify-center overflow-y-auto p-6 text-center">
+            <CheckCircle className="mx-auto h-20 w-20 text-green-600" />
+            <h2 className="mt-4 text-3xl font-black">¡Listo, gracias!</h2>
+            <p className="mt-2 text-lg">Tu aviso ya está en el mapa. Compartilo para que lo vean más vecinos.</p>
+            <div className="mt-8 space-y-3">
+              <a
+                href={whatsappUrl(`*${problem.label}*${place ? ` cerca de ${place}` : ""}\n${comment.trim() ? `${comment.trim()}\n` : ""}\nMiralo en el mapa:\nhttps://reportesreconquista.com/?report=${report.id}`)}
+                target="_blank" rel="noopener noreferrer" className={PRIMARY}
+              >
+                <Share2 className="h-5 w-5" />
+                Compartir por WhatsApp
+              </a>
+              {PUBLIC_SERVICES.includes(problem.category) && (
+                <a
+                  href={whatsappUrl(`*RECLAMO DE SERVICIOS PÚBLICOS*\n\n*Problema:* ${problem.label}\n${comment.trim() ? `*Detalle:* ${comment.trim()}\n` : ""}${place ? `*Lugar:* cerca de ${place}\n` : ""}*Mapa:* ${mapsUrl}\n\nreportesreconquista.com`, PUBLIC_SERVICES_PHONE)}
+                  target="_blank" rel="noopener noreferrer" className={SECONDARY}
+                >
+                  Mandar reclamo a Servicios Públicos
+                </a>
+              )}
+              {isSecurity && isUrgent && (
+                <a
+                  href={whatsappUrl(`*URGENTE: ${problem.label}*\n\n${comment.trim() ? `${comment.trim()}\n` : ""}${place ? `*Lugar:* cerca de ${place}\n` : ""}*Mapa:* ${mapsUrl}\n\nreportesreconquista.com`, OJOS_EN_ALERTA_PHONE)}
+                  target="_blank" rel="noopener noreferrer" className={SECONDARY}
+                >
+                  Avisar a Ojos en Alerta
+                </a>
+              )}
+              <button onClick={onClose} className="w-full p-3 text-base font-semibold underline">Volver al mapa</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

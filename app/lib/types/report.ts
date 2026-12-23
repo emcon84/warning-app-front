@@ -21,6 +21,7 @@ export type ReportCategory =
   | "senalizacion"
   | "estacionamiento"
   | "transporte"
+  | "otro"
   | "voz";
 
 export interface Report {

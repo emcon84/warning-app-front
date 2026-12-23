@@ -21,6 +21,7 @@ import {
   Construction,
   Pencil,
 } from "lucide-react";
+import { useAuth } from "@clerk/nextjs";
 import ConfirmDialog from "./ConfirmDialog";
 import EditReportModal from "./EditReportModal";
 import { updateReport } from "../utils/api";
@@ -40,6 +41,7 @@ export default function ReportDetailModal({
   onDelete,
   onUpdate,
 }: ReportDetailModalProps) {
+  const { getToken } = useAuth();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -91,7 +93,7 @@ export default function ReportDetailModal({
     isUrgent?: boolean;
   }) => {
     try {
-      const updatedReport = await updateReport(report.id, data);
+      const updatedReport = await updateReport(report.id, data, (await getToken()) ?? "");
       setShowEditModal(false);
       if (onUpdate) {
         onUpdate(updatedReport);
@@ -430,7 +432,7 @@ export default function ReportDetailModal({
           {/* Footer Actions */}
           <div className="px-4 py-3 sm:py-4 bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shrink-0">
             <div className="flex flex-col sm:flex-row sm:justify-between gap-2 sm:gap-3">
-              <div className="flex flex-col sm:flex-row gap-2">
+              {onDelete && <div className="flex flex-col sm:flex-row gap-2">
                 <button
                   onClick={() => setShowEditModal(true)}
                   className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold flex items-center justify-center gap-2 text-sm"
@@ -445,7 +447,7 @@ export default function ReportDetailModal({
                   <Trash2 className="w-4 h-4" />
                   Eliminar
                 </button>
-              </div>
+              </div>}
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <button
                   onClick={shareOnWhatsApp}

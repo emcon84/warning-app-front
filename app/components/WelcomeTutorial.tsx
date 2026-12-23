@@ -21,7 +21,7 @@ const STEPS: Step[] = [
     icon: <Megaphone className="w-8 h-8 text-amber-400" />,
     title: "Reporta problemas",
     description:
-      "Baches, inundaciones, cortes de luz. Marca el punto en el mapa y deja tu reporte en segundos.",
+      "Baches, inundaciones, cortes de luz. Tocá 'Avisar un problema', elegí qué pasa y listo.",
   },
   {
     icon: <Stethoscope className="w-8 h-8 text-green-400" />,

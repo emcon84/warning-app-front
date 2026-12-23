@@ -9,7 +9,7 @@ export type ReportCategory =
   | "semaforos" | "limpieza" | "graffiti" | "escombros" | "arboles"
   | "vandalismo" | "vehiculos_abandonados" | "iluminacion"
   | "animales_callejeros" | "plagas" | "senalizacion"
-  | "estacionamiento" | "transporte" | "voz";
+  | "estacionamiento" | "transporte" | "otro" | "voz";
 
 export const DEFAULT_CENTER: [number, number] = [-29.15, -59.65];
 
@@ -51,6 +51,7 @@ const CATEGORY_COLORS: Record<ReportCategory, string> = {
   senalizacion: "#6366f1",
   estacionamiento: "#8b5cf6",
   transporte: "#3b82f6",
+  otro: "#475569",
   voz: "#a855f7",
 };
 

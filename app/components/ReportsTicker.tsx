@@ -156,7 +156,7 @@ export default function ReportsTicker({
   );
 
   // ── MOBILE: tarjeta flotante (en el mapa sube para no tapar emergencia/mic) ──
-  const tickerPos = pathname === "/" ? "bottom-48" : "bottom-20";
+  const tickerPos = pathname === "/" ? "bottom-[13rem]" : "bottom-20";
 
   const translate =
     animState === "entering"
@@ -169,7 +169,8 @@ export default function ReportsTicker({
 
   let floatingCard: React.ReactNode = null;
 
-  if (recent.length === 0) {
+  // On the map the big report button already invites people to take part
+  if (recent.length === 0 && pathname !== "/") {
     floatingCard = (
       <div className={`md:hidden fixed ${tickerPos} left-0 right-0 z-[900] flex justify-center px-4`}>
         <button

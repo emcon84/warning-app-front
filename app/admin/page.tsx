@@ -8,7 +8,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import type { Report } from "./types";
 import { AdminReportsTab } from "./components/AdminReportsTab";
 import { API_URL } from "../lib/api/client";
-const ADMIN_CLERK_IDS = (process.env.NEXT_PUBLIC_ADMIN_CLERK_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
+import { useIsAdmin } from "../hooks/useIsAdmin";
 
 export default function AdminPage() {
   const { user, isLoaded } = useUser();
@@ -19,7 +19,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const isAdmin = isLoaded && user && ADMIN_CLERK_IDS.includes(user.id);
+  const isAdmin = useIsAdmin();
   const { isDark } = useTheme();
   const bgPage = isDark ? "bg-gray-950" : "bg-gray-50";
   const textPrimary = isDark ? "text-white" : "text-gray-900";
@@ -29,7 +29,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (!isLoaded) return;
     if (!user) { router.push("/"); return; }
-    if (!ADMIN_CLERK_IDS.includes(user.id)) { router.push("/"); return; }
+    if (!isAdmin) { router.push("/"); return; }
     loadReports();
   }, [isLoaded, user]);
 
